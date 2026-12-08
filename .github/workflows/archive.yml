@@ -84,7 +84,15 @@ jobs:
           STAMP=$(date -u +%Y-%m-%dT%H%M%S)
           ZIP="$ENGINE_VERSION-version-$HASH-$STAMP.zip"
           mv "version-$HASH.zip" "$ZIP"
-          gh release create "webclient-version-$HASH" "$ZIP" metadata-diff.json download-report.json \
+          TAG="webclient-version-$HASH"
+          if [ -z "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            COMMIT=$(git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit-tree 'HEAD^{tree}' -p HEAD -m "Archive $TAG")
+            git push origin "$COMMIT:refs/tags/$TAG"
+          fi
+          gh release create "$TAG" "$ZIP" metadata-diff.json download-report.json \
             -R "$GITHUB_REPOSITORY" \
+            --verify-tag \
             --title "$ENGINE_VERSION version-$HASH" \
             --notes-file release-notes.md
